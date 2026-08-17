@@ -35,3 +35,7 @@ def test_strategy_parameters_validate_fraction_boundaries() -> None:
 def test_search_space_rejects_reversed_range() -> None:
     with pytest.raises(ValueError, match="increase_threshold"):
         SearchSpace(increase_threshold=(0.3, 0.1))
+
+
+def test_default_search_space_includes_no_sell_boundary() -> None:
+    assert SearchSpace().sell_fraction[0] == 0.0

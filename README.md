@@ -22,8 +22,18 @@ The token is sent through Tiingo's `Authorization` header, stays server-side, an
 1. Search for a US ticker or enter one manually.
 2. Choose any analysis start date on or after `2007-01-01` and an end date.
 3. Load dividend/split-adjusted daily history. The app silently requests roughly 400 earlier calendar days for signal warm-up and identifies Tiingo as the data source.
-4. Configure the monthly contribution, costs, trial count, and parameter ranges.
-5. Launch the random search, inspect the Pareto frontier and DCA comparison, then manually edit a selected strategy.
+4. Configure the monthly contribution, costs, search method, trial budget, and parameter ranges.
+5. Launch either a reproducible random search or the hybrid broad-plus-scoped search. Hybrid
+   spends 60% of its budget across the full range and 40% refining diverse elite regions.
+6. Compare the five strongest combinations with DCA, inspect the Pareto frontier, then manually
+   edit a selected strategy.
+
+The dashboard accepts up to 600,000 trials. On the reference MSFT history, 10,000 hybrid trials
+take roughly six seconds on the development machine; actual runtime varies with hardware and the
+selected history. Large charts display a hard-capped representative sample while rankings and
+opt-in CSV downloads use the complete output. To control memory and database growth, runs above
+10,000 trials persist a deterministic 10,000-row summary spanning the strongest wealth, drawdown,
+deployment, and Pareto candidates; the complete result remains available in the active session.
 
 Runs and cached price data are stored in `.data/stock_analyzer.db`. Provider-specific cache namespaces prevent Tiingo and Twelve Data observations from being mixed. Results and trade logs can also be exported as CSV.
 

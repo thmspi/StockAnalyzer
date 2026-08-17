@@ -90,6 +90,58 @@ def test_profit_sale_executes_before_same_cycle_buy() -> None:
     assert result.metrics["shares"] >= 0
 
 
+def test_profit_sale_records_the_exact_trigger_context() -> None:
+    dates = pd.bdate_range("2006-01-02", "2007-03-30")
+    prices = pd.DataFrame({"date": dates, "open": 100.0, "close": 100.0})
+    config = BacktestConfig(
+        start_date=date(2007, 1, 1),
+        end_date=date(2007, 3, 31),
+        monthly_contribution=100,
+        contribution_day=1,
+        slippage_bps=0,
+    )
+    params = StrategyParams(
+        base_invest_fraction=1.0,
+        sell_profit_threshold=0.0,
+        sell_fraction=0.5,
+    )
+
+    result = simulate(prices, config, params)
+    sale = result.trades.query("side == 'sell'").iloc[0]
+
+    assert sale["signal_close"] == pytest.approx(100.0)
+    assert sale["average_cost_before"] == pytest.approx(100.0)
+    assert sale["signal_gain"] == pytest.approx(0.0)
+    assert sale["required_gain"] == pytest.approx(0.0)
+    assert sale["position_fraction_sold"] == pytest.approx(0.5)
+    assert sale["net_proceeds"] == pytest.approx(sale["gross"] - sale["fee"])
+    assert sale["shares_after"] >= 0
+
+
+def test_zero_sell_fraction_does_not_create_fake_sell_actions() -> None:
+    dates = pd.bdate_range("2006-01-02", "2007-03-30")
+    prices = pd.DataFrame({"date": dates, "open": 100.0, "close": 100.0})
+    config = BacktestConfig(
+        start_date=date(2007, 1, 1),
+        end_date=date(2007, 3, 31),
+        monthly_contribution=100,
+        contribution_day=1,
+        slippage_bps=0,
+    )
+
+    result = simulate(
+        prices,
+        config,
+        StrategyParams(
+            base_invest_fraction=1.0,
+            sell_profit_threshold=0.0,
+            sell_fraction=0.0,
+        ),
+    )
+
+    assert result.trades.query("side == 'sell'").empty
+
+
 def test_simulation_disables_unavailable_lookbacks_without_blocking() -> None:
     dates = pd.bdate_range("2007-01-02", "2007-03-30")
     prices = pd.DataFrame({"date": dates, "open": 10.0, "close": 10.0})

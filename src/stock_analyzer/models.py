@@ -83,7 +83,7 @@ class SearchSpace:
     decrease_threshold: tuple[float, float] = (0.0, 0.60)
     decrease_extra: tuple[float, float] = (0.0, 3.0)
     sell_profit_threshold: tuple[float, float] = (0.05, 2.0)
-    sell_fraction: tuple[float, float] = (0.10, 1.0)
+    sell_fraction: tuple[float, float] = (0.0, 1.0)
 
     def __post_init__(self) -> None:
         for field in fields(self):

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from datetime import date
+from io import StringIO
 
 import httpx
 import pandas as pd
 import pytest
+from dotenv import dotenv_values
 
 from stock_analyzer.provider import DataProviderError, TiingoProvider, TwelveDataProvider
 
@@ -180,6 +182,14 @@ def test_tiingo_history_prefers_adjusted_ohlcv() -> None:
     assert history.iloc[0]["open"] == 10.0
     assert history.iloc[0]["close"] == 10.5
     assert history.iloc[0]["volume"] == 10_000
+
+
+def test_tiingo_rejects_double_equals_dotenv_assignment() -> None:
+    token = dotenv_values(stream=StringIO("TIINGO_API_TOKEN==secret\n"))["TIINGO_API_TOKEN"]
+    assert isinstance(token, str)
+
+    with pytest.raises(ValueError, match="use a single '='"):
+        TiingoProvider(token)
 
 
 def test_tiingo_surfaces_api_error_detail() -> None:

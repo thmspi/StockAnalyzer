@@ -192,27 +192,38 @@ def simulate(
                 1 + params.sell_profit_threshold
             ):
                 quantity = shares * params.sell_fraction
-                fill_price = open_price * (1 - slippage)
-                gross = quantity * fill_price
-                fee = gross * config.commission_pct
-                cash += gross - fee
-                shares -= quantity
-                total_traded += gross
-                if shares <= 1e-12:
-                    shares = 0.0
-                    average_cost = 0.0
-                trades.append(
-                    {
-                        "date": current_date,
-                        "side": "sell",
-                        "shares": quantity,
-                        "price": fill_price,
-                        "gross": gross,
-                        "fee": fee,
-                        "cash_after": cash,
-                        "reason": "profit target",
-                    }
-                )
+                if quantity > 0:
+                    average_cost_before = average_cost
+                    signal_gain = event.signal_close / average_cost_before - 1
+                    fill_price = open_price * (1 - slippage)
+                    gross = quantity * fill_price
+                    fee = gross * config.commission_pct
+                    net_proceeds = gross - fee
+                    cash += net_proceeds
+                    shares -= quantity
+                    total_traded += gross
+                    if shares <= 1e-12:
+                        shares = 0.0
+                        average_cost = 0.0
+                    trades.append(
+                        {
+                            "date": current_date,
+                            "side": "sell",
+                            "shares": quantity,
+                            "price": fill_price,
+                            "gross": gross,
+                            "fee": fee,
+                            "net_proceeds": net_proceeds,
+                            "cash_after": cash,
+                            "shares_after": shares,
+                            "reason": "profit target",
+                            "signal_close": event.signal_close,
+                            "average_cost_before": average_cost_before,
+                            "signal_gain": signal_gain,
+                            "required_gain": params.sell_profit_threshold,
+                            "position_fraction_sold": params.sell_fraction,
+                        }
+                    )
 
             base_target = config.monthly_contribution * params.base_invest_fraction
             reason = "base"
@@ -299,7 +310,23 @@ def simulate(
         warnings.append("The 21-session increase signal used neutral behavior during warm-up.")
     if not bool(schedule["annual_ready"].all()):
         warnings.append("The 252-session decrease signal used neutral behavior during warm-up.")
-    trade_columns = ["date", "side", "shares", "price", "gross", "fee", "cash_after", "reason"]
+    trade_columns = [
+        "date",
+        "side",
+        "shares",
+        "price",
+        "gross",
+        "fee",
+        "net_proceeds",
+        "cash_after",
+        "shares_after",
+        "reason",
+        "signal_close",
+        "average_cost_before",
+        "signal_gain",
+        "required_gain",
+        "position_fraction_sold",
+    ]
     return BacktestResult(
         metrics=metrics,
         equity_curve=pd.DataFrame(equity_rows),

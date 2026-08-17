@@ -51,8 +51,13 @@ class TiingoProvider:
         client: httpx.Client | None = None,
         retry_attempts: int = 3,
     ) -> None:
+        token = token.strip()
         if not token:
             raise ValueError("A Tiingo API token is required")
+        if token.startswith("="):
+            raise ValueError(
+                "TIINGO_API_TOKEN is malformed; use a single '=' between the name and token"
+            )
         self._client = client or httpx.Client(
             base_url="https://api.tiingo.com",
             timeout=30,
